@@ -2,8 +2,8 @@
   "id": "music",
   "name": "Music Requests",
   "kind": "app",
-  "version": "0.1.5",
-  "image": "ghcr.io/thezigpc/venuebox-music:0.1.5",
+  "version": "0.1.6",
+  "image": "ghcr.io/thezigpc/venuebox-music:0.1.6",
   "port": 3009,
   "sdk": {
     "version": "0.25.0",

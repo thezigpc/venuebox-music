@@ -56,3 +56,12 @@ export function parseRedirect(text: string): PastedRedirect {
   }
   return { ok: true, code, state };
 }
+
+/**
+ * The address for an admin tab: this page's own path and query plus "#tab". A bare "#tab"
+ * resolves against <base href> under path routing (/music/), which is the guest page, so a
+ * reload or a shared link would land there.
+ */
+export function tabUrl(loc: { pathname: string; search: string }, tab: string): string {
+  return `${loc.pathname}${loc.search}#${encodeURIComponent(tab)}`;
+}

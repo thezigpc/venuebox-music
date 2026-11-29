@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.1.6 (2026-11-29)
+
+- Admin: switching tabs kept the guest page's address under path routing (a bare "#tab"
+  resolved against <base href>), so a reload or a shared link landed on the guest page. The
+  tab address now keeps the admin's own path (`tabUrl`, tested).
+
 ## 0.1.5 (2026-11-29)
 
 - SDK 0.25.0. **Closing time** (the venue's business hours, box 0.35.0+), a setting under

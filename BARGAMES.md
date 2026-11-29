@@ -24,7 +24,7 @@ digest. The events carry no room; the mock box accepts and prints them (see belo
 
 ## `npx bargames check` (SDK 0.25.0 mock box, `--base /music`)
 ```
-music@0.1.5 · level 2 · http://127.0.0.1:3009
+music@0.1.6 · level 2 · http://127.0.0.1:3009
 ✓ health /health → 200
 ✓ /__bargames/venue.json returns the box's branding ("Music Requests (mock)")
 ✓ /__bargames/theme.css served
@@ -57,6 +57,13 @@ All passed ("ALL OK"). The unit tests in `server/test/files.test.ts` cover the s
 With `--public-url https://requests.the-longest-bar-name-in-town.example.net/music` the TV
 prints the address under the QR (kit `JoinAddress`), wrapped at "." and "/" inside the QR
 box at 1920x1080 and 1280x720.
+
+## Admin tabs under path routing (0.1.6)
+`history.replaceState` with a bare "#tab" resolves against `<base href>` (/music/, the guest
+page). Tabs now use `tabUrl(location, tab)` (own path and query + hash).
+`server/test/tools/admin-tabs-drive.mjs` (headless Edge, `--base /music`): each tab keeps
+`/music/admin#<tab>` and a reload stays on it. Rule: never pass a bare "#…" or relative URL to
+`replaceState`/`pushState` here; `bgUrl()` or the page's own path.
 
 ## Closing time (business hours, SDK 0.24.0+, 2026-11-29)
 `server/src/closing.ts` asks `bg.venueOpen(now - N min)` every 30 s; when that turns from open

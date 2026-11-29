@@ -125,6 +125,9 @@ fades (they'd change the venue's speaker volume) and starting music at opening.
   `useSharedScreen()` (kiosk): no remembered name or "Your requests", reset 5 s after a
   request. Test: `server/test/tools/keyboard-drive.mjs` (headless Edge over DevTools; it
   closes Edge itself), see BARGAMES.md.
+- **Path routing and the address bar:** never `replaceState`/`pushState` a bare "#…" or a
+  relative URL (it resolves against `<base href>`, the guest page). Use `tabUrl(location, tab)`
+  (`shared/src/links.ts`) or `bgUrl("/admin#…")`.
 - Don't edit `C:\CodeProjects\GameBroker` or other modules; platform needs go to the
   GameBroker session (ListAgents, name starts with "GameBroker") as "SDK requests".
 
@@ -144,7 +147,8 @@ names in the repo.
 - 0.1.3 (SDK 0.14.0, kit 0.8.0; no code changes: the hosting commands are for games with a
   host phone) published and installed on the dev box 2026-11-15 (nothing played).
 - 0.1.4 (SDK 0.16.0, kit 0.10.6, on-screen keyboard) published 2026-11-17.
-- 0.1.5 (SDK 0.25.0, closing time) published 2026-11-29; the box (0.35.2) is at the venue and
+- 0.1.5 (SDK 0.25.0, closing time) published 2026-11-29.
+- 0.1.6 (admin tab address fix) published 2026-11-29; the box (0.35.2) is at the venue and
   the box session installs it.
 
 ## Not yet verified against the real thing

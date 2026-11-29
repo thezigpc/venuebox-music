@@ -5,7 +5,7 @@
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { basePath, BoxAdminLink, VenueAnnouncement } from "@bargames/gamekit/client";
 import { bgUrl } from "@bargames/sdk/client";
-import { redirectUriFor, type AdminState, type LibraryTrack, type Rules, type SpotifyDevice } from "@music/shared";
+import { redirectUriFor, tabUrl, type AdminState, type LibraryTrack, type Rules, type SpotifyDevice } from "@music/shared";
 import { api, duration } from "../api";
 import { Art, Notice, StaffGate, useAct } from "../components/StaffGate";
 import { useVenue } from "../useVenue";
@@ -502,7 +502,7 @@ function Admin({ signOut, recheck }: { signOut: () => void; recheck: () => void 
   const { act, notice, setNotice } = useAct(reload, recheck);
   const go = (t: Tab) => {
     setTab(t);
-    history.replaceState(null, "", `#${t}`);
+    history.replaceState(null, "", tabUrl(location, t));
   };
 
   // Spotify sent the browser back here with a code.

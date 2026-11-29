@@ -1,7 +1,7 @@
 // The request rules and the Spotify redirect helpers.
 import { describe, test } from "node:test";
 import assert from "node:assert/strict";
-import { checkRequest, cleanRules, containsWords, DEFAULT_RULES, describeRules, LOOPBACK_REDIRECT, parseRedirect, redirectUriFor, type QueueItem, type RuleContext, type Rules, type Track } from "../src/index.js";
+import { checkRequest, cleanRules, containsWords, DEFAULT_RULES, describeRules, LOOPBACK_REDIRECT, parseRedirect, redirectUriFor, tabUrl, type QueueItem, type RuleContext, type Rules, type Track } from "../src/index.js";
 
 const MIN = 60_000;
 const t = (id: string, extra: Partial<Track> = {}): Track => ({ sourceId: id, title: `Song ${id}`, artist: "Band", durationMs: 200_000, ...extra });
@@ -119,5 +119,13 @@ describe("Spotify redirect", () => {
     assert.match((parseRedirect("http://127.0.0.1:8909/callback?error=access_denied&state=abcdefgh1234") as { error: string }).error, /cancelled/);
     assert.match((parseRedirect("http://127.0.0.1:8909/callback") as { error: string }).error, /no sign-in code/);
     assert.match((parseRedirect("http://x/cb?code=<script>&state=abcdefgh1234") as { error: string }).error, /doesn't look like/);
+  });
+});
+
+describe("admin tab address", () => {
+  test("keeps the page's own path under path routing (not the base's guest page)", () => {
+    assert.equal(tabUrl({ pathname: "/music/admin", search: "" }, "rules"), "/music/admin#rules");
+    assert.equal(tabUrl({ pathname: "/admin", search: "?bg_keyboard=1" }, "settings"), "/admin?bg_keyboard=1#settings");
+    assert.ok(tabUrl({ pathname: "/music/admin", search: "" }, "source").startsWith("/"), "never a bare #tab");
   });
 });
