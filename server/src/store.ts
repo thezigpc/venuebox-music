@@ -9,9 +9,9 @@
 
 import { chmod } from "node:fs/promises";
 import { createJsonStore, log, type JsonStore } from "@bargames/gamekit/server";
-import { DEFAULT_RULES, type HistoryEntry, type LibraryTrack, type QueueItem, type Rules, type Settings } from "@music/shared";
+import { DEFAULT_CLOSING, DEFAULT_RULES, type HistoryEntry, type LibraryTrack, type QueueItem, type Rules, type Settings } from "@music/shared";
 
-export const DEFAULT_SETTINGS: Settings = { name: "", source: null, output: "" };
+export const DEFAULT_SETTINGS: Settings = { name: "", source: null, output: "", closing: { ...DEFAULT_CLOSING } };
 
 export interface StoredQueue {
   items: QueueItem[];
@@ -67,7 +67,7 @@ export class Store {
 
   async init(): Promise<void> {
     const s = await this.json.read<Settings>("settings.json", obj<Settings>());
-    if (s) this.settings = { ...this.settings, ...s };
+    if (s) this.settings = { ...this.settings, ...s, closing: { ...DEFAULT_CLOSING, ...(s.closing ?? {}) } };
     const r = await this.json.read<Rules>("rules.json", obj<Rules>());
     if (r) this.rules = { ...this.rules, ...r };
     const q = await this.json.read<StoredQueue>("queue.json", obj<StoredQueue>());

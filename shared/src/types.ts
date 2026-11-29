@@ -196,11 +196,35 @@ export interface OutputChoice {
   volume?: number;
 }
 
+/** Closing time (the venue's business hours, box 0.35.0+). Off by default. */
+export interface ClosingSettings {
+  /** At closing + afterMinutes: stop the music and turn requests off (once a night). */
+  enabled: boolean;
+  /** 0 to 240. */
+  afterMinutes: number;
+  /** At opening: turn requests back on and let the queue play again (if closing time turned them off). */
+  reopen: boolean;
+}
+
+export const DEFAULT_CLOSING: ClosingSettings = { enabled: false, afterMinutes: 15, reopen: false };
+
 export interface Settings {
   name: string;
   source: SourceId | null;
   /** Files source: where the sound goes ("" = the box's default when on a box, else the speaker page). */
   output: string;
+  closing: ClosingSettings;
+  /** Closing time turned requests off (so opening may turn them back on). */
+  closedByHours?: boolean;
+}
+
+/** The venue's hours as the box answers them (venueOpen), for the admin page. */
+export interface HoursInfo {
+  known: boolean;
+  open: boolean;
+  opensAt?: string;
+  closesAt?: string;
+  why?: string;
 }
 
 /** GET /api/host/state: the staff page. */
@@ -223,7 +247,7 @@ export interface HostState {
   /** An output another app is using; staff may take it over. */
   busyOutput: string | null;
   /** The queue is waiting after the speaker was stopped, taken over or went away. */
-  held: "stopped" | "replaced" | "disconnected" | null;
+  held: "stopped" | "replaced" | "disconnected" | "closing" | null;
   /** A song failed and the queue moved on (shown for a couple of minutes). */
   notice: string;
 }
@@ -239,4 +263,6 @@ export interface AdminState {
   sourceStatus: SourceStatus;
   /** For the redirect URI wizard: what this server knows of its public address. */
   publicUrl: string | null;
+  /** The venue's business hours (null: not asked yet). */
+  hours: HoursInfo | null;
 }

@@ -553,6 +553,22 @@ button.big {
   align-items: center;
   gap: 0.3rem;
 }
+.closing-form {
+  display: grid;
+  gap: 0.6rem;
+  margin: 1rem 0;
+  padding-top: 1rem;
+  border-top: 1px solid var(--line);
+}
+.closing-form .row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.45rem;
+}
+.closing-form button {
+  justify-self: start;
+}
 .rules-form {
   display: grid;
   gap: 0.7rem;

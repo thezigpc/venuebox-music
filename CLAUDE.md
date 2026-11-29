@@ -19,7 +19,7 @@ the QR code. Runs standalone too. Repo: https://github.com/thezigpc/venuebox-mus
   and pastes its client id; PKCE, no secret. The setup screen shows the personal-use notice
   and stores when it was confirmed (`spotify.consentAt`). Never call the app "licensed" or
   "approved". README has the Licensing section.
-- **Speakers belong to the box.** Files play through `bg.audio` (SDK 0.16.0, box 0.15.0+)
+- **Speakers belong to the box.** Files play through `bg.audio` (SDK 0.25.0, box 0.15.0+)
   or the speaker page. Never pair Bluetooth, open sound devices, ask for host access, or use
   librespot or any unofficial Spotify player.
 - **Don't play sound on the user's real TVs or speakers without asking them** (the box
@@ -36,6 +36,16 @@ the QR code. Runs standalone too. Repo: https://github.com/thezigpc/venuebox-mus
 - No `endReason` (older boxes, the speaker page): the 0.1.0 behaviour (ended → next;
   error → stop with the problem shown).
 Our own skip/stop forgets the session first, so it never looks like a hold.
+
+## Closing time (0.1.5, business hours, box 0.35.0+)
+Staff setting `settings.closing` `{ enabled, afterMinutes, reopen }`, off by default.
+`server/src/closing.ts` (`ClosingTime`, every 30 s): when `venueOpen(now - N)` goes open →
+closed: pause the music, `player.closeForTheNight()` (a hold like the end-reason holds; host
+`held: "closing"`, staff "Carry on" resumes), requests off and `settings.closedByHours`. Once a
+night by design (edge-triggered; staff's music after that is left alone). `reopen`: when
+`venueOpen(now)` goes closed → open, requests back on (only if we turned them off) and the hold
+clears; no sound starts by itself. `known: false` = do nothing. Not done on purpose: volume
+fades (they'd change the venue's speaker volume) and starting music at opening.
 
 ## Code map (0.1.0, built 2026-11-13)
 - `shared/src/rules.ts`: `checkRequest()` (one pure function: closed, full, explicit,
@@ -84,10 +94,10 @@ Our own skip/stop forgets the session first, so it never looks like a hold.
   address.
 
 ## Platform
-- `bargames.json`: id `music`, port 3009, `kind: app`, SDK 0.16.0 level 2 (events, no
+- `bargames.json`: id `music`, port 3009, `kind: app`, SDK 0.25.0 level 2 (events, no
   commands), routes player `/`, table `/tv`, host `/host`, admin `/admin`, `basePath`,
   `audio.play`, `network.internet`, 384m.
-- Vendored: `vendor/bargames-sdk-0.16.0.tgz` (GameBroker/integration),
+- Vendored: `vendor/bargames-sdk-0.25.0.tgz` (GameBroker/integration),
   `vendor/bargames-gamekit-0.10.6.tgz` (`gh release download v<ver> --repo thezigpc/gamekit`).
   When changing them: update both package.json files and run `npm install` (lockfile).
 - The TV prints the guest address under the QR with kit `JoinAddress align="start"` (width
@@ -133,8 +143,9 @@ names in the repo.
   box is on 0.16.0, which reports `endReason` for real.
 - 0.1.3 (SDK 0.14.0, kit 0.8.0; no code changes: the hosting commands are for games with a
   host phone) published and installed on the dev box 2026-11-15 (nothing played).
-- 0.1.4 (SDK 0.16.0, kit 0.10.6, on-screen keyboard) published 2026-11-17; the box is at
-  the venue and the box session installs it.
+- 0.1.4 (SDK 0.16.0, kit 0.10.6, on-screen keyboard) published 2026-11-17.
+- 0.1.5 (SDK 0.25.0, closing time) published 2026-11-29; the box (0.35.2) is at the venue and
+  the box session installs it.
 
 ## Not yet verified against the real thing
 - Real Spotify (the user's account and developer app): the wizard, PKCE sign-in, devices,

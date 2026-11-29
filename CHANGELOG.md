@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.1.5 (2026-11-29)
+
+- SDK 0.25.0. **Closing time** (the venue's business hours, box 0.35.0+), a setting under
+  Admin → Settings, off by default: at closing + N minutes the music stops (what's playing
+  pauses, the queue waits) and guest requests turn off, once a night; whatever staff start
+  after that keeps playing. Optionally, at opening, requests turn back on and the queue may
+  play again (nothing starts until someone requests a song). When the box doesn't know the
+  hours (not set, an older box, standalone), nothing changes, and the admin says why.
+
 ## 0.1.4 (2026-11-17)
 
 - SDK 0.16.0 and GameKit 0.10.6: the kit's on-screen keyboard on the box's touch screens

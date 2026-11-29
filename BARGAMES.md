@@ -1,6 +1,6 @@
 # Bar Games integration: Music Requests (app)
 
-**Level 2, `kind: "app"`, SDK 0.16.0, game kit 0.10.6.** No rooms or commands; `x-music-*`
+**Level 2, `kind: "app"`, SDK 0.25.0, game kit 0.10.6.** No rooms or commands; `x-music-*`
 events; plays files on the box's speakers (`audio.play`).
 
 ## Manifest
@@ -22,9 +22,9 @@ digest. The events carry no room; the mock box accepts and prints them (see belo
 | `x-music-skipped` | `title`, `artist` |
 | `x-music-requests-open` / `x-music-requests-closed` | none |
 
-## `npx bargames check` (SDK 0.16.0 mock box, `--base /music`)
+## `npx bargames check` (SDK 0.25.0 mock box, `--base /music`)
 ```
-music@0.1.4 · level 2 · http://127.0.0.1:3009
+music@0.1.5 · level 2 · http://127.0.0.1:3009
 ✓ health /health → 200
 ✓ /__bargames/venue.json returns the box's branding ("Music Requests (mock)")
 ✓ /__bargames/theme.css served
@@ -57,6 +57,16 @@ All passed ("ALL OK"). The unit tests in `server/test/files.test.ts` cover the s
 With `--public-url https://requests.the-longest-bar-name-in-town.example.net/music` the TV
 prints the address under the QR (kit `JoinAddress`), wrapped at "." and "/" inside the QR
 box at 1920x1080 and 1280x720.
+
+## Closing time (business hours, SDK 0.24.0+, 2026-11-29)
+`server/src/closing.ts` asks `bg.venueOpen(now - N min)` every 30 s; when that turns from open
+to closed, it pauses the music, holds the queue (`player.closeForTheNight`) and turns requests
+off, once a night. Optional reopen at `bg.venueOpen(now)` turning open. `known: false` changes
+nothing. No `openHoursOnly` (staff may want music after hours). Mock box:
+`server/test/tools/mock-box-closing.ts` with `/__bargames/dev/hours?state=closes&in=2`: the
+song paused, requests went off and the queue held 106 s after the start (the pretend venue
+closed at the 2-minute mark; the app saw the hours ~40 s in). Unit tests:
+`server/test/closing.test.ts`.
 
 ## On-screen keyboard (kit 0.10.6, 2026-11-17)
 `<OnScreenKeyboard />` is mounted once in `client/src/main.tsx` (every page). Checked with

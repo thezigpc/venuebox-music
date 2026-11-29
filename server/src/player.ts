@@ -40,6 +40,8 @@ export class Player {
   private dueBy = new Map<string, number>();
   /** Staff paused here: don't start the next song on our own. */
   pausedByStaff = false;
+  /** Closing time stopped the music: hand nothing over until staff carry on (or opening). */
+  closedHold = "";
   /** The current song is being skipped by staff (history says "skipped"). */
   private skipping: string | null = null;
   problem = "";
@@ -181,6 +183,18 @@ export class Player {
       this.endBackground(src);
     }
 
+    // Closing time: the queue waits until staff carry on (or the venue opens).
+    if (this.closedHold) {
+      for (const h of q.handed()) {
+        q.unhand(h.id);
+        this.dueBy.delete(h.id);
+      }
+      this.failed = true;
+      this.problem = this.closedHold;
+      this.problemKind = "held";
+      return;
+    }
+
     // The source is holding the queue (speaker stopped, taken or gone): hand nothing over;
     // songs already handed go back to the queue. Staff carry on with resume().
     const hold = src.hold?.();
@@ -300,8 +314,32 @@ export class Player {
     await this.tick();
   }
 
+  /** Closing time: pause what's playing and hold the queue. */
+  async closeForTheNight(message: string): Promise<void> {
+    this.closedHold = message;
+    const src = this.o.source();
+    if (src?.pause && this.last?.track && this.last.playing) await src.pause().catch((err) => log.warn("player", "pausing at closing failed", { err: String(err) }));
+    this.pausedByStaff = true;
+    await this.tick();
+  }
+
+  /** Opening (or staff): the queue may play again; nothing restarts by itself. */
+  openAgain(): void {
+    if (!this.closedHold) return;
+    this.closedHold = "";
+    this.pausedByStaff = false;
+    this.poke();
+  }
+
   async resume(): Promise<void> {
     const src = this.need();
+    if (this.closedHold) {
+      // Staff carry on after closing time: what was paused plays on, else the next song.
+      this.closedHold = "";
+      this.pausedByStaff = false;
+      if (this.last?.track && !this.last.playing && src.resume) await src.resume().catch(() => undefined);
+      return this.tick();
+    }
     if (src.hold?.()) {
       // Carry on after a hold: the next song starts.
       src.release?.();

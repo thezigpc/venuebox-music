@@ -9,10 +9,12 @@ import path from "node:path";
 import { randomBytes } from "node:crypto";
 import express, { type NextFunction, type Request, type Response } from "express";
 import { Server as IoServer } from "socket.io";
+import type { VenueOpenState } from "@bargames/sdk";
 import type { Audio, BarGames } from "@bargames/sdk/server";
 import { adminRouter, createAdminAuth, createJsonStore, log, serveSpa, type AdminAuth } from "@bargames/gamekit/server";
 import {
   cleanRules,
+  DEFAULT_CLOSING,
   DEFAULT_NAME,
   describeRules,
   normalize,
@@ -30,6 +32,7 @@ import {
   type Track,
 } from "@music/shared";
 import { venueName } from "./bargames.js";
+import { ClosingTime } from "./closing.js";
 import { BoxOutput, boxOutputs } from "./outputs/box.js";
 import { AudioLinks, SpeakerOutput } from "./outputs/speaker.js";
 import type { Output } from "./outputs/types.js";
@@ -59,6 +62,8 @@ export interface AppOptions {
   now?: () => number;
   /** Tests: no player timers (they call player.tick()). */
   manualPlayer?: boolean;
+  /** The venue's hours (default: bg.venueOpen); tests pass a fake. */
+  venueOpen?: (at: number) => Promise<VenueOpenState>;
   speakerGraceMs?: number;
 }
 
@@ -73,6 +78,8 @@ export interface MusicApp {
   files: FilesSource;
   library: Library;
   speaker: SpeakerOutput;
+  /** Closing time (business hours). */
+  closing: ClosingTime;
   /** Socket.io on the HTTP server (the speaker page). */
   attach(server: HttpServer): void;
   close(): Promise<void>;
@@ -178,6 +185,36 @@ export async function createApp(o: AppOptions): Promise<MusicApp> {
     },
   });
   player.start();
+
+  // ---------------------------------------------------------------- closing time
+  const closing = new ClosingTime({
+    venueOpen: o.venueOpen ?? ((at) => bg.venueOpen(at)),
+    settings: () => store.settings.closing ?? DEFAULT_CLOSING,
+    now,
+    onClose: async () => {
+      if (store.rules.requestsOpen) {
+        store.rules = { ...store.rules, requestsOpen: false };
+        await store.saveRules();
+        store.settings.closedByHours = true;
+        await store.saveSettings();
+        event("x-music-requests-closed", {});
+      }
+      await player.closeForTheNight("Closing time: the music stopped and requests are off. Carry on with the queue to play again.");
+    },
+    onOpen: async () => {
+      if (store.settings.closedByHours) {
+        store.settings.closedByHours = false;
+        await store.saveSettings();
+        if (!store.rules.requestsOpen) {
+          store.rules = { ...store.rules, requestsOpen: true };
+          await store.saveRules();
+          event("x-music-requests-open", {});
+        }
+      }
+      player.openAgain();
+    },
+  });
+  if (!o.manualPlayer) closing.start();
 
   // Track lookup for requests: never trust what the browser says about a song (its length
   // or explicit flag decide rules), so a request names a song the server has seen.
@@ -423,7 +460,7 @@ export async function createApp(o: AppOptions): Promise<MusicApp> {
         speakerConnected: speaker.connected,
         busyOutput: player.problemKind === "busy" ? player.problem : null,
         // The queue waits after the speaker was stopped, taken or went away (box 0.15.4+).
-        held: src?.hold?.()?.reason ?? null,
+        held: player.closedHold ? "closing" : (src?.hold?.()?.reason ?? null),
         notice: store.settings.source === "files" ? files.notice() : "",
       };
       res.json(body);
@@ -443,6 +480,7 @@ export async function createApp(o: AppOptions): Promise<MusicApp> {
         outputs: await outputChoices(),
         sourceStatus: await sourceStatus(),
         publicUrl: (await guestUrl())?.replace(/\/+$/, "") ?? null,
+        hours: closing.state ? { known: closing.state.known, open: closing.state.open, opensAt: closing.state.opensAt, closesAt: closing.state.closesAt, why: closing.state.why } : null,
       };
       res.json(body);
     }),
@@ -451,8 +489,19 @@ export async function createApp(o: AppOptions): Promise<MusicApp> {
   admin.put(
     "/settings",
     safe(async (req, res) => {
-      const b = (req.body ?? {}) as { name?: unknown; source?: unknown; output?: unknown };
+      const b = (req.body ?? {}) as { name?: unknown; source?: unknown; output?: unknown; closing?: unknown };
       const s = store.settings;
+      if (b.closing !== undefined) {
+        const c = (b.closing ?? {}) as Record<string, unknown>;
+        const cur = s.closing ?? DEFAULT_CLOSING;
+        const after = c.afterMinutes === undefined ? cur.afterMinutes : Number(c.afterMinutes);
+        if (!Number.isInteger(after) || after < 0 || after > 240) throw new QueueError("Minutes after closing must be a whole number from 0 to 240.", 400);
+        s.closing = {
+          enabled: c.enabled === undefined ? cur.enabled : !!c.enabled,
+          afterMinutes: after,
+          reopen: c.reopen === undefined ? cur.reopen : !!c.reopen,
+        };
+      }
       if (b.name !== undefined) {
         const n = String(b.name ?? "").trim();
         if (n.length > 40) throw new QueueError("The name can be at most 40 characters.", 400);
@@ -688,11 +737,13 @@ export async function createApp(o: AppOptions): Promise<MusicApp> {
     files,
     library,
     speaker,
+    closing,
     attach(server) {
       io.attach(server);
     },
     async close() {
       clearInterval(nameTimer);
+      closing.stop();
       player.stop();
       for (const b of boxCache.values()) b.close();
       auth.close();

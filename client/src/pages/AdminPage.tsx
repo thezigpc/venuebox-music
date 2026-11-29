@@ -430,10 +430,55 @@ function SettingsPanel({ state, act }: PanelProps) {
           <button className="primary">Save</button>
         </form>
       </label>
+      <ClosingSettingsForm state={state} act={act} />
       <p className="muted small">
         Pages: <a href={bgUrl("/")}>guests</a> · <a href={bgUrl("/tv")}>TV</a> · <a href={bgUrl("/host")}>staff</a> · <a href={bgUrl("/speaker")}>speaker</a>
       </p>
     </section>
+  );
+}
+
+const time = (iso?: string) => (iso ? new Date(iso).toLocaleString([], { weekday: "short", hour: "numeric", minute: "2-digit" }) : "");
+
+/** What the box says about the venue's business hours, in plain words. */
+function hoursText(h: AdminState["hours"]): string {
+  if (!h) return "Checking the venue's hours…";
+  if (!h.known) {
+    if (h.why === "not-set") return "The venue's business hours aren't set yet (box admin → Venue → Business hours), so this does nothing for now.";
+    if (h.why === "no-timezone") return "The box has no time zone set, so the hours can't be used yet.";
+    return "This box doesn't keep business hours (it needs box 0.35.0 or newer), so this does nothing here.";
+  }
+  if (h.open) return `The venue is open now${h.closesAt ? `; it closes ${time(h.closesAt)}` : ""}.`;
+  return `The venue is closed now${h.opensAt ? `; it opens ${time(h.opensAt)}` : ""}.`;
+}
+
+function ClosingSettingsForm({ state, act }: PanelProps) {
+  const c = state.settings.closing;
+  const [enabled, setEnabled] = useState(c.enabled);
+  const [after, setAfter] = useState(String(c.afterMinutes));
+  const [reopen, setReopen] = useState(c.reopen);
+  return (
+    <form
+      className="closing-form"
+      onSubmit={(e) => {
+        e.preventDefault();
+        void act(() => api.settings({ closing: { enabled, afterMinutes: Number(after || 0), reopen } }), "Saved.");
+      }}
+    >
+      <h3>Closing time</h3>
+      <p className="muted small">{hoursText(state.hours)}</p>
+      <label className="row">
+        <input type="checkbox" checked={enabled} onChange={(e) => setEnabled(e.target.checked)} /> At closing time, stop the music and turn requests off
+      </label>
+      <p className="row">
+        <input type="text" inputMode="numeric" pattern="[0-9]*" maxLength={3} className="num" aria-label="Minutes after closing" value={after} disabled={!enabled} onChange={(e) => setAfter(e.target.value.replace(/\D/g, "").slice(0, 3))} /> minutes after
+        closing (once a night; music staff start after that keeps playing).
+      </p>
+      <label className="row">
+        <input type="checkbox" checked={reopen} disabled={!enabled} onChange={(e) => setReopen(e.target.checked)} /> At opening, turn requests back on
+      </label>
+      <button className="primary">Save closing time</button>
+    </form>
   );
 }
 
